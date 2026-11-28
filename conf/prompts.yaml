@@ -1,0 +1,14 @@
+# defaults for prompts-init; command line flags win
+root: prompts
+manifest: manifest.json
+names:
+  - default
+  - classify
+  - summarize
+lint:
+  max_line_length: 120
+  require_title: true
+  require_system_block: true
+sections:
+  - system
+  - user
