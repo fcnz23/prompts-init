@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# scaffold a prompts directory with manifest and optional lint pass
+
+set -eu
+
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+lib_dir="$script_dir/../lib"
+
+# shellcheck source=../lib/util.sh
+. "$lib_dir/util.sh"
+# shellcheck source=../lib/manifest.sh
+. "$lib_dir/manifest.sh"
+# shellcheck source=../lib/lint.sh
+. "$lib_dir/lint.sh"
+
+usage() {
+  cat <<'USAGE'
+usage: prompts-init [options] [root]
+
+  -r, --root DIR       directory to create (default: prompts)
+  -n, --names LIST     comma separated prompt names (default: default)
+  -m, --manifest NAME  manifest file name (default: manifest.json)
+  -f, --force          overwrite existing prompt files
+      --lint           lint the generated directory
+  -h, --help           show this help
+USAGE
+}
+
+root=prompts
+names=default
+manifest=manifest.json
+force=0
+do_lint=0
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    -r|--root) root="$2"; shift 2 ;;
+    -n|--names) names="$2"; shift 2 ;;
+    -m|--manifest) manifest="$2"; shift 2 ;;
+    -f|--force) force=1; shift ;;
+    --lint) do_lint=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    -*) die "unknown flag: $1" ;;
+    *) break ;;
+  esac
+done
+
+if [ "$#" -gt 0 ]; then
+  root="$1"
+fi
+
+need_cmd python3
+root=$(resolve_root "$root")
+mkdir -p "$root"
+
+write_prompt() {
+  name="$1"
+  target="$root/$name.md"
+  if [ -e "$target" ] && [ "$force" -eq 0 ]; then
+    log "keep $target"
+    return 0
+  fi
+  {
+    printf '# %s\n\n' "$name"
+    printf 'version: 1\n'
+    printf 'id: %s\n\n' "$name"
+    printf '## system\n\n'
+    printf 'Terse assistant for the %s task.\n\n' "$name"
+    printf '## user\n\n'
+    printf 'Paste the input for %s here.\n' "$name"
+  } >"$target"
+  log "write $target"
+}
+
+list="$root/.prompt-names"
+printf '%s' "$names" | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' >"$list"
+entries=()
+while IFS= read -r name; do
+  [ -n "$name" ] || continue
+  write_prompt "$name"
+  entries+=("$name")
+done <"$list"
+rm -f "$list"
+
+[ "${#entries[@]}" -gt 0 ] || die "no prompt names given"
+
+write_manifest "$root" "$manifest" "${entries[@]}"
+is_json_file "$root/$manifest" || die "manifest is not valid json"
+
+if [ "$do_lint" -eq 1 ]; then
+  lint_dir "$root" || die "lint failed"
+  log "lint ok (${#entries[@]} files)"
+fi
+
+log "done: $root"
