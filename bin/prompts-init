@@ -34,14 +34,43 @@ do_lint=0
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
-    -r|--root) root="$2"; shift 2 ;;
-    -n|--names) names="$2"; shift 2 ;;
-    -m|--manifest) manifest="$2"; shift 2 ;;
-    -f|--force) force=1; shift ;;
-    --lint) do_lint=1; shift ;;
-    -h|--help) usage; exit 0 ;;
-    -*) die "unknown flag: $1" ;;
-    *) break ;;
+    -r|--root)
+      [ "$#" -ge 2 ] || die "missing value for $1"
+      root="$2"
+      shift 2
+      ;;
+    -n|--names)
+      [ "$#" -ge 2 ] || die "missing value for $1"
+      names="$2"
+      shift 2
+      ;;
+    -m|--manifest)
+      [ "$#" -ge 2 ] || die "missing value for $1"
+      manifest="$2"
+      shift 2
+      ;;
+    -f|--force)
+      force=1
+      shift
+      ;;
+    --lint)
+      do_lint=1
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    --)
+      shift
+      break
+      ;;
+    -*)
+      die "unknown flag: $1"
+      ;;
+    *)
+      break
+      ;;
   esac
 done
 
