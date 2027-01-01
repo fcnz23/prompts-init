@@ -44,6 +44,17 @@ assert data["schema"] == 1
 PY
 }
 
+test_manifest_count() {
+  python3 - "$tmp/a/manifest.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as fh:
+    data = json.load(fh)
+assert len(data["entries"]) >= 1
+PY
+}
+
 test_skip_existing() {
   before=$(sha256sum "$tmp/a/alpha.md" | cut -d' ' -f1)
   "$repo_root/bin/prompts-init" -r "$tmp/a" -n "alpha" >/dev/null 2>&1
@@ -80,6 +91,7 @@ test_unknown_flag_fails() {
 check "manifest written" test_writes_manifest
 check "prompt files written" test_writes_prompts
 check "manifest entries ordered" test_manifest_entries
+check "manifest count readable" test_manifest_count
 check "existing files kept" test_skip_existing
 check "force rewrites files" test_force_overwrites
 check "lint rejects missing header" test_lint_rejects_bad_file
